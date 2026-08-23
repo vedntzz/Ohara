@@ -1,9 +1,6 @@
 # OS
 .DS_Store
 
-# Claude Code
-.claude/
-
 # Python
 __pycache__/
 *.pyc
@@ -16,12 +13,9 @@ __pycache__/
 # Session logs
 sessions/
 
-# Claude config
-CLAUDE.md
-AGENTS.md
-
 # Database
 data/chromadb/
+ohara/data/chromadb/
 
 # Nested git
 ohara/.git/
