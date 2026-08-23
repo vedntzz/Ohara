@@ -1,0 +1,19 @@
+Deployment Guide
+
+This document covers the deployment process for our production services.
+
+Prerequisites:
+- Docker 24.x installed
+- kubectl configured for the target cluster
+- Access to the container registry
+
+Steps:
+1. Build the Docker image using the provided Dockerfile.
+2. Tag the image with the current git SHA.
+3. Push to the container registry.
+4. Apply the Kubernetes manifests in deploy/k8s/.
+5. Verify rollout status with kubectl rollout status.
+
+Rollback:
+If a deployment fails health checks, run kubectl rollout undo to revert
+to the previous version. Alert the on-call engineer via PagerDuty.

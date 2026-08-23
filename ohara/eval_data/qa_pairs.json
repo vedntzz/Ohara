@@ -1,0 +1,352 @@
+[
+  {
+    "id": "q_001",
+    "question": "What type of authentication do the microservices use?",
+    "expected_answer": "The microservices use JWT-based authentication with a centralized auth service.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_002",
+    "question": "What is the expiry time for JWT tokens?",
+    "expected_answer": "JWT tokens have a 1-hour expiry.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_003",
+    "question": "How long do refresh tokens last before expiring?",
+    "expected_answer": "Refresh tokens have a 7-day expiry.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_004",
+    "question": "Where are refresh tokens stored?",
+    "expected_answer": "Refresh tokens are stored in HTTP-only cookies.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_005",
+    "question": "What endpoint does a user send credentials to for login?",
+    "expected_answer": "Users send credentials to /api/auth/login.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_006",
+    "question": "What protocol is used for service-to-service authentication?",
+    "expected_answer": "Internal services use mTLS for service-to-service authentication.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_007",
+    "question": "What Docker version is required for deployment?",
+    "expected_answer": "Docker 24.x is required.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_008",
+    "question": "What tool must be configured for the target cluster?",
+    "expected_answer": "kubectl must be configured for the target cluster.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_009",
+    "question": "Where are the Kubernetes manifests located?",
+    "expected_answer": "The Kubernetes manifests are located in deploy/k8s/.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_010",
+    "question": "What command is used to revert a failed deployment?",
+    "expected_answer": "kubectl rollout undo is used to revert a failed deployment.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_011",
+    "question": "How is the Docker image tagged during deployment?",
+    "expected_answer": "The Docker image is tagged with the current git SHA.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_012",
+    "question": "What alerting system is used when a deployment fails?",
+    "expected_answer": "PagerDuty is used to alert the on-call engineer when a deployment fails.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_013",
+    "question": "How does each microservice validate JWT signatures?",
+    "expected_answer": "Each microservice validates JWT signatures using a shared public key.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_014",
+    "question": "What command verifies rollout status after deployment?",
+    "expected_answer": "kubectl rollout status is used to verify rollout status.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_015",
+    "question": "What handles certificate rotation for internal services?",
+    "expected_answer": "The service mesh handles certificate rotation.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "factual"
+  },
+  {
+    "id": "q_016",
+    "question": "Why are refresh tokens rotated on each use?",
+    "expected_answer": "Refresh tokens are rotated so that each refresh issues a new token, preventing token reuse and improving security.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_017",
+    "question": "Why is mTLS preferred over JWT for internal service calls?",
+    "expected_answer": "mTLS provides mutual authentication at the transport layer without requiring JWT overhead for internal calls, and certificate rotation is handled by the service mesh.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_018",
+    "question": "How does the deployment process ensure traceability to source code?",
+    "expected_answer": "The Docker image is tagged with the current git SHA, linking each deployed image to its exact source code commit.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_019",
+    "question": "Why are refresh tokens stored in HTTP-only cookies?",
+    "expected_answer": "HTTP-only cookies prevent client-side JavaScript from accessing refresh tokens, protecting against XSS attacks.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_020",
+    "question": "What is the purpose of the centralized auth service?",
+    "expected_answer": "The centralized auth service validates user credentials and issues signed JWTs, providing a single point of authentication for all microservices.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_021",
+    "question": "How does the rollback procedure work when health checks fail?",
+    "expected_answer": "When health checks fail, kubectl rollout undo reverts to the previous version, and the on-call engineer is alerted via PagerDuty.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_022",
+    "question": "Why does the JWT flow require a shared public key across services?",
+    "expected_answer": "Each microservice needs the shared public key to independently validate JWT signatures without calling back to the auth service for every request.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_023",
+    "question": "What is the purpose of the container registry in the deployment process?",
+    "expected_answer": "The container registry stores Docker images after build, making them available for Kubernetes to pull during deployment.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_024",
+    "question": "How does the Authorization header work with JWT?",
+    "expected_answer": "The client includes the JWT in the Authorization header for all subsequent requests after login, allowing each microservice to validate the request.",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_025",
+    "question": "Why is verifying rollout status an important deployment step?",
+    "expected_answer": "Verifying rollout status with kubectl rollout status confirms the new deployment is running correctly before considering the deployment complete.",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "conceptual"
+  },
+  {
+    "id": "q_026",
+    "question": "What is the exact login API endpoint path?",
+    "expected_answer": "/api/auth/login",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_027",
+    "question": "What specific Docker version is required?",
+    "expected_answer": "Docker 24.x",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_028",
+    "question": "What directory path contains the Kubernetes manifests?",
+    "expected_answer": "deploy/k8s/",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_029",
+    "question": "What is the exact kubectl command for rollback?",
+    "expected_answer": "kubectl rollout undo",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_030",
+    "question": "What term describes the token rotation policy?",
+    "expected_answer": "Each refresh issues a new refresh token (rotation on every use).",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_031",
+    "question": "What is the JWT expiry duration in hours?",
+    "expected_answer": "1 hour",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_032",
+    "question": "What type of cookies store refresh tokens?",
+    "expected_answer": "HTTP-only cookies",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_033",
+    "question": "What is the refresh token expiry in days?",
+    "expected_answer": "7 days",
+    "relevant_doc_ids": ["auth_architecture.md"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_034",
+    "question": "What alerting platform is mentioned for deployment failures?",
+    "expected_answer": "PagerDuty",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_035",
+    "question": "What is the kubectl command to check deployment progress?",
+    "expected_answer": "kubectl rollout status",
+    "relevant_doc_ids": ["deployment_guide.txt"],
+    "question_type": "keyword"
+  },
+  {
+    "id": "q_036",
+    "question": "How do authentication and deployment processes both handle security?",
+    "expected_answer": "Authentication uses JWT with signed tokens and mTLS for internal services. Deployment uses health checks and rollback via kubectl rollout undo with PagerDuty alerting.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_037",
+    "question": "What tools and configurations are needed to set up both auth and deployment?",
+    "expected_answer": "Auth requires a centralized auth service with shared public keys and service mesh for mTLS. Deployment requires Docker 24.x, kubectl configured for the cluster, and access to the container registry.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_038",
+    "question": "What automated processes exist in both the auth and deployment systems?",
+    "expected_answer": "Auth has automatic token rotation on refresh and service mesh certificate rotation. Deployment has automated health checks and rollout verification.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_039",
+    "question": "How do both systems handle failure scenarios?",
+    "expected_answer": "Auth handles expired tokens through refresh token flow with 7-day expiry. Deployment handles failures through kubectl rollout undo and PagerDuty alerting.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_040",
+    "question": "What are the prerequisites for running the full system?",
+    "expected_answer": "Auth requires a centralized auth service, shared public key, and service mesh. Deployment requires Docker 24.x, kubectl, and container registry access.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_041",
+    "question": "How do expiry and rotation policies differ between auth tokens and deployments?",
+    "expected_answer": "JWT tokens expire after 1 hour, refresh tokens after 7 days with rotation on each use. Deployments use health checks to detect failures and rollback to the previous version.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_042",
+    "question": "What external services are referenced across the documentation?",
+    "expected_answer": "Auth references a centralized auth service and service mesh. Deployment references the container registry and PagerDuty for alerting.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_043",
+    "question": "What versioning and tagging practices are used across both systems?",
+    "expected_answer": "Auth uses signed JWTs with expiry timestamps. Deployment tags Docker images with the current git SHA for version traceability.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_044",
+    "question": "How do internal and external communication patterns differ?",
+    "expected_answer": "External requests use JWT in the Authorization header validated by shared public key. Internal service-to-service calls use mTLS without JWT. Deployment communicates with the container registry and Kubernetes cluster.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_045",
+    "question": "What step-by-step processes are defined in the documentation?",
+    "expected_answer": "Auth defines a 5-step JWT flow from login to validation. Deployment defines a 5-step process from Docker build to rollout verification, plus a rollback procedure.",
+    "relevant_doc_ids": ["auth_architecture.md", "deployment_guide.txt"],
+    "question_type": "cross_document"
+  },
+  {
+    "id": "q_046",
+    "question": "What database schema is used for storing user credentials?",
+    "expected_answer": "The documentation does not cover database schema details.",
+    "relevant_doc_ids": [],
+    "question_type": "no_answer"
+  },
+  {
+    "id": "q_047",
+    "question": "What rate limiting policies are in place for the API?",
+    "expected_answer": "The documentation does not mention rate limiting.",
+    "relevant_doc_ids": [],
+    "question_type": "no_answer"
+  },
+  {
+    "id": "q_048",
+    "question": "How is application monitoring and observability configured?",
+    "expected_answer": "The documentation does not describe monitoring or observability setup.",
+    "relevant_doc_ids": [],
+    "question_type": "no_answer"
+  },
+  {
+    "id": "q_049",
+    "question": "What load balancing strategy is used in production?",
+    "expected_answer": "The documentation does not cover load balancing.",
+    "relevant_doc_ids": [],
+    "question_type": "no_answer"
+  },
+  {
+    "id": "q_050",
+    "question": "How is API versioning handled across services?",
+    "expected_answer": "The documentation does not address API versioning.",
+    "relevant_doc_ids": [],
+    "question_type": "no_answer"
+  }
+]

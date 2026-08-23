@@ -1,0 +1,22 @@
+FROM node:20-slim AS builder
+
+WORKDIR /app
+
+COPY src/frontend/package.json src/frontend/package-lock.json ./
+RUN npm ci
+
+COPY src/frontend/ .
+
+# Build as static export for nginx serving
+RUN echo '/** @type {import("next").NextConfig} */\nconst nextConfig = { output: "export" };\nexport default nextConfig;' > next.config.mjs
+RUN npm run build
+
+# --- Production ---
+FROM nginx:alpine
+
+COPY --from=builder /app/out /usr/share/nginx/html
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+CMD ["nginx", "-g", "daemon off;"]

@@ -1,0 +1,31 @@
+# OS
+.DS_Store
+
+# Claude Code
+.claude/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Environment
+.env
+
+# Session logs
+sessions/
+
+# Claude config
+CLAUDE.md
+AGENTS.md
+
+# Database
+data/chromadb/
+
+# Nested git
+ohara/.git/
+
+# Frontend build
+node_modules/
+.next/

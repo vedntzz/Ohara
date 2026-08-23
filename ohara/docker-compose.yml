@@ -1,0 +1,25 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./data:/app/data
+      - ./sample_docs:/app/sample_docs
+    env_file:
+      - .env
+    environment:
+      - CHROMADB_PATH=/app/data/chromadb
+      - BM25_INDEX_PATH=/app/data/bm25_index.pkl
+      - LOG_JSON=true
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
