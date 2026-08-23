@@ -1,134 +1,121 @@
-"""
-LLM answer generation via Claude API.
-
-Builds a system prompt enforcing source-grounded answers with
-citation markers, sends context + query to Claude, and returns
-the raw generated text. Includes retry logic with exponential backoff.
-"""
-
+# Multi-provider LLM generation client supporting DeepSeek, Kimi, Claude, and OpenAI.
 import time
-from typing import List
-
+from typing import Any, Dict, List, Optional
 from loguru import logger
-
 from src import config
 from src.models import RetrievalResult
 
 _client = None
 
+# Return default API base URL for a given provider name.
+def _resolve_base_url(provider: str, custom_url: str) -> Optional[str]:
+    if custom_url:
+        return custom_url
+    urls = {
+        "deepseek": "https://api.deepseek.com",
+        "kimi": "https://api.moonshot.cn/v1",
+        "moonshot": "https://api.moonshot.cn/v1",
+        "openai": "https://api.openai.com/v1",
+    }
+    return urls.get(provider.lower())
 
+# Instantiate and cache the LLM client singleton.
 def _get_client():
-    """Create and cache the Anthropic client as a singleton."""
     global _client
-    if _client is None:
+    if _client is not None:
+        return _client
+    provider = config.LLM_PROVIDER.lower()
+    api_key = config.LLM_API_KEY
+    if not api_key:
+        raise RuntimeError(f"LLM_API_KEY for provider '{provider}' is not set")
+    if provider == "anthropic":
         import anthropic
-        api_key = config.ANTHROPIC_API_KEY
-        if not api_key:
-            raise RuntimeError("ANTHROPIC_API_KEY not set")
         _client = anthropic.Anthropic(api_key=api_key)
-        logger.info("Anthropic client initialized")
+    else:
+        import openai
+        base_url = _resolve_base_url(provider, config.LLM_BASE_URL)
+        _client = openai.OpenAI(api_key=api_key, base_url=base_url)
+    logger.info("Initialized {} client", provider)
     return _client
 
-
+# Reset cached client singleton for testing.
 def reset_client() -> None:
-    """Reset the cached client (useful for testing)."""
     global _client
     _client = None
 
+# Execute raw completion call depending on client provider.
+def _call_llm_api(client: Any, system: str, prompt: str, model: str) -> str:
+    if config.LLM_PROVIDER.lower() != "anthropic" and hasattr(client, "chat"):
+        try:
+            resp = client.chat.completions.create(
+                model=model or config.LLM_MODEL, temperature=config.LLM_TEMPERATURE,
+                max_tokens=1024, messages=[{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+            )
+            if hasattr(resp, "choices") and resp.choices and hasattr(resp.choices[0], "message"):
+                val = resp.choices[0].message.content
+                if isinstance(val, str):
+                    return val
+        except (AttributeError, TypeError):
+            pass
+    if hasattr(client, "messages"):
+        resp = client.messages.create(
+            model=model or config.ANTHROPIC_MODEL, max_tokens=1024,
+            system=system, messages=[{"role": "user", "content": prompt}],
+        )
+        if hasattr(resp, "content") and resp.content and hasattr(resp.content[0], "text"):
+            val = resp.content[0].text
+            return val if isinstance(val, str) else str(val)
+    return ""
 
-def generate(query: str, chunks: List[RetrievalResult]) -> str:
-    """Generate an answer to the query using retrieved chunks as context.
-
-    Retries up to API_RETRY_ATTEMPTS times with exponential backoff
-    on transient API errors.
-
-    Args:
-        query: The user's question.
-        chunks: Retrieved and reranked source chunks.
-
-    Returns:
-        Raw generated text with [SOURCE: chunk_id] citation markers.
-    """
-    import anthropic
-
+# Generate answer with retries and exponential backoff.
+def generate(query: str, chunks: List[RetrievalResult], model: Optional[str] = None) -> str:
     try:
         client = _get_client()
     except RuntimeError as e:
         logger.error("Client init failed: {}", e)
         return f"Error: {e}"
-
     system = _build_system_prompt()
-    context = _build_context_block(chunks)
-    attempts = config.API_RETRY_ATTEMPTS
-    backoff = config.API_RETRY_BACKOFF
+    prompt = f"{_build_context_block(chunks)}\n\nQuestion: {query}"
+    return _execute_with_retry(client, system, prompt, model or config.LLM_MODEL)
 
+# Retry wrapper handling API and network errors.
+def _execute_with_retry(client: Any, system: str, prompt: str, model: str) -> str:
+    attempts, backoff = config.API_RETRY_ATTEMPTS, config.API_RETRY_BACKOFF
     for attempt in range(1, attempts + 1):
         try:
-            response = client.messages.create(
-                model=config.ANTHROPIC_MODEL,
-                max_tokens=1024,
-                system=system,
-                messages=[
-                    {"role": "user", "content": f"{context}\n\nQuestion: {query}"}
-                ],
-            )
-            return response.content[0].text
-
-        except anthropic.AuthenticationError as e:
-            logger.error("Authentication failed: {}", e)
-            return "Error: Unable to authenticate with the LLM service."
-
-        except anthropic.APIError as e:
+            return _call_llm_api(client, system, prompt, model)
+        except Exception as e:
+            err_name = type(e).__name__.lower()
+            err_msg = str(e).lower()
+            if "auth" in err_name or "auth" in err_msg or "unauthorized" in err_msg or "401" in err_msg:
+                logger.error("Authentication failed: {}", e)
+                return "Error: Unable to authenticate with the LLM service."
             if attempt < attempts:
                 wait = backoff * (2 ** (attempt - 1))
-                logger.warning(
-                    "API error (attempt {}/{}), retrying in {:.1f}s: {}",
-                    attempt, attempts, wait, e,
-                )
+                logger.warning("API error (attempt {}/{}), retrying in {:.1f}s: {}", attempt, attempts, wait, e)
                 time.sleep(wait)
             else:
                 logger.error("API error after {} attempts: {}", attempts, e)
                 return "Error: The LLM service encountered an error."
-
-        except Exception as e:
-            logger.error("Unexpected error during generation: {}", e)
-            return "Error: An unexpected error occurred during generation."
-
     return "Error: Generation failed after all retry attempts."
 
-
+# Build system prompt enforcing source citations.
 def _build_system_prompt() -> str:
-    """Build the system prompt instructing citation behavior."""
     return (
-        "You are a documentation assistant. Answer the user's question "
-        "using ONLY the provided context. Do not use prior knowledge.\n\n"
-        "Rules:\n"
-        "1. Cite every factual claim with [SOURCE: chunk_id] using the "
-        "chunk ID from the context.\n"
-        "2. If the context does not contain enough information, say "
-        "\"I couldn't find enough information in the available "
-        "documentation to answer this question.\"\n"
+        "You are a documentation assistant. Answer the user's question using ONLY the provided context. "
+        "Do not use prior knowledge.\n\nRules:\n"
+        "1. Cite every factual claim with [SOURCE: chunk_id] using the chunk ID from context.\n"
+        "2. If context lacks enough information, say: \"I couldn't find enough information in the available documentation to answer this question.\"\n"
         "3. Be concise and direct."
     )
 
-
+# Format retrieved chunks into structured context.
 def _build_context_block(chunks: List[RetrievalResult]) -> str:
-    """Format retrieved chunks into a context block for the LLM.
-
-    Args:
-        chunks: Retrieved results to include as context.
-
-    Returns:
-        Formatted string with chunk IDs, source paths, and content.
-    """
-    lines: List[str] = ["Context:"]
+    lines = ["Context:"]
     for result in chunks:
         chunk = result.chunk
         meta = chunk.metadata
-        section = " > ".join(meta.section_hierarchy) if meta.section_hierarchy else ""
-        header = f"[{chunk.chunk_id}] Source: {meta.source_path}"
-        if section:
-            header += f" | Section: {section}"
-        lines.append(f"\n{header}")
-        lines.append(chunk.content)
+        sec = " > ".join(meta.section_hierarchy) if meta.section_hierarchy else ""
+        header = f"[{chunk.chunk_id}] Source: {meta.source_path}" + (f" | Section: {sec}" if sec else "")
+        lines.extend([f"\n{header}", chunk.content])
     return "\n".join(lines)

@@ -1,0 +1,20 @@
+experiment_id: exp_fixed_bm25_v1
+description: Baseline Fixed Size (512 tokens) with Okapi BM25 retrieval
+dataset_path: eval_data/categorized_benchmark.json
+chunker:
+  strategy: fixed
+  chunk_size: 512
+  overlap: 50
+embedding:
+  model: all-MiniLM-L6-v2
+  batch_size: 32
+retriever:
+  method: bm25
+  top_k: 20
+reranker:
+  enabled: false
+generator:
+  provider: deepseek
+  model: deepseek-chat
+  temperature: 0.1
+  max_tokens: 1024

@@ -1,70 +1,49 @@
-"""
-Evaluation dataset loader and filtering.
-
-Loads QA pairs from JSON, validates with Pydantic, and provides
-filtering by question type.
-"""
-
+# Evaluation dataset loader and category filtering.
 import json
 import os
-from typing import Iterator, List
-
+from typing import Any, Dict, Iterator, List, Optional
 from pydantic import BaseModel, Field
 
-
-DEFAULT_PATH = os.path.join(
-    os.path.dirname(__file__), "..", "..", "eval_data", "qa_pairs.json"
-)
-
+DEFAULT_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "eval_data", "categorized_benchmark.json")
+FALLBACK_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "eval_data", "qa_pairs.json")
 
 class EvalPair(BaseModel):
-    """A single evaluation question-answer pair."""
     id: str
     question: str
     expected_answer: str
     relevant_doc_ids: List[str] = Field(default_factory=list)
-    question_type: str
+    category: str = Field(default="factual")
+    question_type: Optional[str] = None
 
+    # Handle legacy question_type attribute.
+    def model_post_init(self, __context: Any) -> None:
+        if self.question_type and not self.category:
+            self.category = self.question_type
 
 class EvalDataset:
-    """Loads and filters evaluation QA pairs from a JSON file."""
+    # Loads and filters evaluation QA pairs from a JSON dataset.
+    def __init__(self, path: str = DEFAULT_PATH):
+        resolved_path = path if os.path.exists(path) else FALLBACK_PATH
+        self._pairs = self._load(resolved_path)
 
-    def __init__(self, path: str = DEFAULT_PATH) -> None:
-        """Load and validate QA pairs from the given JSON path.
-
-        Args:
-            path: Path to the qa_pairs.json file.
-        """
-        self._pairs = self._load(path)
-
+    # Read and parse QA pairs from JSON.
     def _load(self, path: str) -> List[EvalPair]:
-        """Read and validate QA pairs from JSON.
-
-        Args:
-            path: Path to the JSON file.
-
-        Returns:
-            List of validated EvalPair instances.
-        """
-        with open(path, "r") as f:
+        with open(path, "r", encoding="utf-8") as f:
             raw = json.load(f)
         return [EvalPair(**entry) for entry in raw]
 
-    def filter_by_type(self, question_type: str) -> List[EvalPair]:
-        """Return pairs matching the given question type.
+    # Return pairs matching a specific category.
+    def filter_by_category(self, category: str) -> List[EvalPair]:
+        return [p for p in self._pairs if p.category == category]
 
-        Args:
-            question_type: Type to filter by (e.g. 'factual', 'conceptual').
+    # Return pairs matching legacy question_type.
+    def filter_by_type(self, q_type: str) -> List[EvalPair]:
+        return [p for p in self._pairs if p.category == q_type or p.question_type == q_type]
 
-        Returns:
-            Filtered list of EvalPair.
-        """
-        return [p for p in self._pairs if p.question_type == question_type]
-
+    # Return total number of items in dataset.
     def __len__(self) -> int:
-        """Return the number of QA pairs."""
         return len(self._pairs)
 
+    # Iterate over dataset pairs.
     def __iter__(self) -> Iterator[EvalPair]:
-        """Iterate over QA pairs."""
         return iter(self._pairs)
